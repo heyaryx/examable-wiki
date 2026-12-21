@@ -1,0 +1,63 @@
+name: Fetch MCQ Images
+
+on:
+  workflow_dispatch:
+    inputs:
+      subject:
+        description: "Subject code (e.g. 9701, 9700, 0620) or 'all'"
+        required: true
+        default: "9701"
+      year:
+        description: "Year (e.g. 2025) or 'all'"
+        required: true
+        default: "2025"
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main (catalog + script)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout or initialize gh-images branch
+        run: |
+          if git ls-remote --exit-code --heads origin gh-images >/dev/null 2>&1; then
+            git fetch origin gh-images
+            git worktree add gh_images origin/gh-images
+            git -C gh_images checkout -B gh-images
+          else
+            git worktree add --detach gh_images
+            git -C gh_images checkout --orphan gh-images
+            git -C gh_images rm -rf . >/dev/null 2>&1 || true
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch images server-side (no CORS)
+        run: |
+          python3 scripts/fetch_images.py \
+            --subject "${{ github.event.inputs.subject }}" \
+            --year "${{ github.event.inputs.year }}" \
+            --catalog packs/catalog.json \
+            --out gh_images
+
+      - name: Commit & push images to gh-images branch
+        run: |
+          cd gh_images
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          if git diff --cached --quiet; then
+            echo "No new images to commit."
+          else
+            git commit -m "Sync images: subject=${{ github.event.inputs.subject }} year=${{ github.event.inputs.year }}"
+            git push origin gh-images
+          fi

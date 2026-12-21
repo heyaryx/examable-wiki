@@ -316,7 +316,7 @@ function openPaper(paperCode, unpacked) {
           })
           .join("");
 
-        const imgUrl = `https://examable-wiki.vercel.app/api/mcq-image?paper_code=${encodeURIComponent(paperCode)}&q=${q.n}`;
+        const imgUrl = `https://raw.githubusercontent.com/heyaryx/examable-wiki/gh-images/${encodeURIComponent(paperCode)}/${q.n}.png`;
         return `<article class="q-item">
           <div class="q-meta">
             <strong>Question ${q.n}</strong>
