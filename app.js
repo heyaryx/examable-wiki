@@ -316,13 +316,15 @@ function openPaper(paperCode, unpacked) {
           })
           .join("");
 
-        const imgUrl = `https://raw.githubusercontent.com/heyaryx/examable-wiki/gh-images/${encodeURIComponent(paperCode)}/${q.n}.png`;
+        const subjCode = paperCode.split("_")[0];
+        const imgUrl = `https://raw.githubusercontent.com/heyaryx/examable-wiki/img-${encodeURIComponent(subjCode)}/${encodeURIComponent(paperCode)}/${q.n}.webp`;
+        const fallbackUrl = `https://raw.githubusercontent.com/heyaryx/examable-wiki/gh-images/${encodeURIComponent(paperCode)}/${q.n}.png`;
         return `<article class="q-item">
           <div class="q-meta">
             <strong>Question ${q.n}</strong>
             <span>${status}</span>
           </div>
-          ${q.qt === "image" ? `<img class="q-img" loading="lazy" src="${imgUrl}" alt="Question ${q.n}" onerror="this.style.display='none'" />` : ""}
+          ${q.qt === "image" ? `<img class="q-img" loading="lazy" src="${imgUrl}" alt="Question ${q.n}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fallbackUrl}';}else{this.style.display='none';}" />` : ""}
           ${q.t ? `<p class="q-text">${esc(q.t)}</p>` : ""}
           <div class="opts">${optsHtml}</div>
         </article>`;

@@ -1,63 +1,83 @@
-name: Fetch MCQ Images
+name: Fetch MCQ Images (WebP Modules)
 
 on:
   workflow_dispatch:
     inputs:
-      subject:
-        description: "Subject code (e.g. 9701, 9700, 0620) or 'all'"
-        required: true
-        default: "9701"
       year:
-        description: "Year (e.g. 2025) or 'all'"
+        description: "Year filter (e.g. 2025) or 'all' for full subject archive"
         required: true
-        default: "2025"
+        default: "all"
 
 permissions:
   contents: write
 
 jobs:
-  fetch:
+  sync-subject:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        subject:
+          - "0452"
+          - "0455"
+          - "0610"
+          - "0620"
+          - "0625"
+          - "2281"
+          - "5054"
+          - "5070"
+          - "5090"
+          - "7100"
+          - "9700"
+          - "9701"
+          - "9702"
+          - "9706"
+          - "9708"
     steps:
       - name: Checkout main (catalog + script)
         uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Checkout or initialize gh-images branch
+      - name: Checkout or create branch img-${{ matrix.subject }}
         run: |
-          if git ls-remote --exit-code --heads origin gh-images >/dev/null 2>&1; then
-            git fetch origin gh-images
-            git worktree add gh_images origin/gh-images
-            git -C gh_images checkout -B gh-images
+          BRANCH="img-${{ matrix.subject }}"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$BRANCH"
+            git worktree add gh_images "origin/$BRANCH"
+            git -C gh_images checkout -B "$BRANCH"
           else
             git worktree add --detach gh_images
-            git -C gh_images checkout --orphan gh-images
+            git -C gh_images checkout --orphan "$BRANCH"
             git -C gh_images rm -rf . >/dev/null 2>&1 || true
           fi
 
-      - name: Set up Python
+      - name: Set up Python + Pillow
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install --quiet pillow
 
-      - name: Fetch images server-side (no CORS)
+      - name: Fetch & compress subject images to grayscale WebP
         run: |
           python3 scripts/fetch_images.py \
-            --subject "${{ github.event.inputs.subject }}" \
+            --subject "${{ matrix.subject }}" \
             --year "${{ github.event.inputs.year }}" \
             --catalog packs/catalog.json \
-            --out gh_images
+            --out gh_images \
+            --quality 60
 
-      - name: Commit & push images to gh-images branch
+      - name: Commit & push to img-${{ matrix.subject }}
         run: |
+          BRANCH="img-${{ matrix.subject }}"
           cd gh_images
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           if git diff --cached --quiet; then
-            echo "No new images to commit."
+            echo "No new images for $BRANCH."
           else
-            git commit -m "Sync images: subject=${{ github.event.inputs.subject }} year=${{ github.event.inputs.year }}"
-            git push origin gh-images
+            git commit -m "Sync compressed WebP images for ${{ matrix.subject }} (${{ github.event.inputs.year }})"
+            git push origin "$BRANCH"
           fi
