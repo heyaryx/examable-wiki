@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Examable Archive — Past Papers &amp; MCQs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button id="menuBtn" class="icon-btn" aria-label="Toggle sidebar">☰</button>
+      <a class="wordmark" href="#" id="homeLink">
+        <span class="wordmark-title">Examable</span>
+        <span class="wordmark-sub">The Free Past-Paper Archive</span>
+      </a>
+      <div class="header-actions">
+        <input id="globalSearch" type="search" placeholder="Search subject or paper code…" />
+        <label class="btn-subtle" title="Import a local .expack file">
+          Import .expack
+          <input id="fileImport" type="file" accept=".expack,.zip" multiple hidden />
+        </label>
+        <button id="themeBtn" class="icon-btn" title="Toggle light/dark">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-heading">Navigation</div>
+        <a href="#" id="navHome" class="nav-link active">Main Page</a>
+        <div id="loadedBadge" class="sidebar-note">0 packs decompressed in memory</div>
+      </div>
+      <div id="subjectTree"></div>
+    </aside>
+
+    <main id="content" class="article">
+      <p class="muted">Loading catalog…</p>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    Zero dependencies · Pure HTML/CSS/JS · Decompresses only the <code>.expack</code> modules you open (native <code>DecompressionStream</code>).
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
